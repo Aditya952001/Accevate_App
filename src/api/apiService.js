@@ -1,6 +1,5 @@
 import axios from "axios";
 
-// ✅ Change this BASE URL
 const BASE_URL = "https://aapsuj.accevate.co";
 
 const api = axios.create({
@@ -11,7 +10,6 @@ const api = axios.create({
   },
 });
 
-// ✅ Universal POST Function
 export const POST_API = async (url, payload = {}, token = "") => {
   try {
     const response = await api.post(url, payload, {
@@ -24,7 +22,6 @@ export const POST_API = async (url, payload = {}, token = "") => {
 
     return response.data;
   } catch (error) {
-    // ✅ Better error handling
     const message =
       error?.response?.data?.message ||
       error?.response?.data?.error ||
@@ -35,7 +32,6 @@ export const POST_API = async (url, payload = {}, token = "") => {
   }
 };
 
-// ✅ Universal GET Function
 export const GET_API = async (url, token = "") => {
   try {
     const response = await api.get(url, {

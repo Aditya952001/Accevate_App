@@ -7,7 +7,15 @@
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "clean-raw": "rm -rf android/app/src/main/res/raw",
+    "clean-drawables": "rm -rf android/app/src/main/res/drawable-*",
+    "build-android-dev": "npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res",
+    "build-android-prod": "npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res && npm run clean-drawables && npm run clean-raw",
+    "build-apk-dev": "npm run build-android-dev && cd android && ./gradlew assembleDebug",
+    "build-apk-stage": "npm run build-android-prod && cd android && ./gradlew assembleStage",
+    "build-apk-prod": "npm run build-android-prod &&  cd android && ./gradlew assembleRelease",
+    "build-bundle-prod": "npm run build-android-prod &&  cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.83.1",

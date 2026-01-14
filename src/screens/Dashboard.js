@@ -1,11 +1,18 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Alert, TouchableOpacity } from "react-native";
-import { GET_API } from "../api/apiService";
-import { clearAll, getToken } from "../storage/storage";
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Alert,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
+} from 'react-native';
+import { GET_API } from '../api/apiService';
+import { clearAll, getToken } from '../storage/storage';
 
-export default function Dashboard({ navigation }) {
-    const [dynamicColor, setDynamicColor] = useState("#145CFF");
-  const [dashData, setDashData] = useState(null);
+export default function Dashboard({ navigation, setToken }) {
+  const [dynamicColor, setDynamicColor] = useState('#145CFF');
   const [loading, setLoading] = useState(false);
 
   const fetchDashboard = async () => {
@@ -13,17 +20,21 @@ export default function Dashboard({ navigation }) {
       setLoading(true);
 
       const token = await getToken();
-      if (!token) throw new Error("Token missing, login again");
+      if (!token) throw new Error('Token missing, login again');
 
-      // ✅ Direct call to common GET function
-      const res = await GET_API("/flutter-api/dashboard.php", token);
-
-      // ✅ Example expected: { dynamicColor: "#FF0000" }
-      const apiColor = res?.dynamicColor || res?.color?.dynamic_color || "#145CFF";
+      const res = await GET_API('/flutter-api/dashboard.php', token);
+      if (res.status === false) {
+        logout();
+        throw new Error(res.msg);
+      }
+      const apiColor =
+        res?.dashboard?.color?.dynamic_color ||
+        res?.dashboard?.color?.dynamic_color ||
+        '#145CFF';
       setDynamicColor(apiColor);
-      setDashData(res);
     } catch (err) {
-      Alert.alert("Dashboard Error", err.message);
+      logout();
+      Alert.alert('Dashboard Error', err.message);
     } finally {
       setLoading(false);
     }
@@ -35,7 +46,7 @@ export default function Dashboard({ navigation }) {
 
   const logout = async () => {
     await clearAll();
-    navigation.replace("Login");
+    setToken(null);
   };
   return (
     <View style={styles.container}>
@@ -47,59 +58,85 @@ export default function Dashboard({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.title}>Dynamic Color:</Text>
-        <Text style={[styles.colorText, { color: dynamicColor }]}>{dynamicColor}</Text>
-
-        <TouchableOpacity style={[styles.refreshBtn, { borderColor: dynamicColor }]} onPress={fetchDashboard}>
-          <Text style={[styles.refreshText, { color: dynamicColor }]}>
-            {loading ? "Loading..." : "Refresh Dashboard API"}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 30 }}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={fetchDashboard} />
+        }
+      >
+        <View style={styles.card}>
+          <Text style={styles.title}>Dynamic Color:</Text>
+          <Text style={[styles.colorText, { color: dynamicColor }]}>
+            {dynamicColor}
           </Text>
-        </TouchableOpacity>
 
-        {dashData ? (
-          <Text style={styles.jsonText}>{JSON.stringify(dashData, null, 2)}</Text>
-        ) : null}
-      </View>
+          <TouchableOpacity
+            style={[styles.refreshBtn, { borderColor: dynamicColor }]}
+            onPress={fetchDashboard}
+          >
+            <Text style={[styles.refreshText, { color: dynamicColor }]}>
+              {loading ? 'Loading...' : 'Refresh Dashboard API'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F9FF" },
+  container: {
+    flex: 1,
+    backgroundColor: '#F7F9FF',
+  },
   header: {
     paddingTop: 55,
     paddingBottom: 18,
     paddingHorizontal: 20,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  headerText: { fontSize: 20, color: "#fff", fontWeight: "700" },
-  logout: { color: "#fff", fontWeight: "600" },
+  headerText: {
+    fontSize: 20,
+    color: '#fff',
+    fontWeight: '700',
+  },
+  logout: {
+    color: '#fff',
+    fontWeight: '600',
+  },
 
   card: {
     margin: 20,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: "#fff",
+    backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: "#EEE",
+    borderColor: '#EEE',
   },
-  title: { fontSize: 16, fontWeight: "700", marginBottom: 6 },
-  colorText: { fontSize: 18, fontWeight: "800" },
+  title: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  colorText: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
 
   refreshBtn: {
     marginTop: 16,
     height: 48,
     borderRadius: 12,
     borderWidth: 1.5,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  refreshText: { fontSize: 15, fontWeight: "700" },
-
-  jsonText: { marginTop: 18, fontSize: 12, color: "#333" },
+  refreshText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });
